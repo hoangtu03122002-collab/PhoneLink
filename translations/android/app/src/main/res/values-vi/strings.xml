@@ -310,7 +310,6 @@
     <string name="update_available">Đã có phiên bản %1$s (phiên bản hiện tại là %2$s). Bản cập nhật được tải từ GitHub Releases và được kiểm tra bằng SHA256SUMS cùng khóa ký của ứng dụng trước khi cài đặt.</string>
     <string name="update_permission">Android sẽ hỏi một lần liệu PhoneLink có được phép tự cài đặt bản cập nhật hay không. Hãy cấp quyền ở trang tiếp theo, quay lại rồi nhấn Cài đặt bản cập nhật lần nữa.</string>
     <string name="update_err_other_key">Bản ứng dụng này được ký bằng khóa khác với bản phát hành chính thức (có thể là bản tự biên dịch hoặc bản thử nghiệm), nên không thể cập nhật trực tiếp. Hãy cài bản phát hành từ GitHub thủ công.</string>
-    <string name="missed_many">Cuộc gọi nhỡ: %d</string>
     <string name="ui_linked_sub">Điện thoại đã ghép đôi với thiết bị này</string>
     <string name="ui_sim_n">SIM %1$d</string>
     <string name="ui_uplink_auto_preferred">Tự động (khuyên dùng)</string>
