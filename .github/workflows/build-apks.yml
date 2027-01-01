@@ -47,6 +47,210 @@ jobs:
           p.write_text(s.replace(old, new, 1))
           PY
 
+      - name: Add experimental Wi-Fi Audio Bridge
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          # Controller (Realme): captures permitted media playback and sends PCM over the Vivo hotspot.
+          client = Path('source/android/client/src/main/java/app/tether/client/ui/AudioBridgeActivity.kt')
+          client.parent.mkdir(parents=True, exist_ok=True)
+          client.write_text("""package app.tether.client.ui
+
+          import android.app.Activity
+          import android.media.AudioFormat
+          import android.media.AudioRecord
+          import android.media.projection.MediaProjection
+          import android.media.projection.MediaProjectionManager
+          import android.os.Bundle
+          import android.view.ViewGroup
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import java.net.DatagramPacket
+          import java.net.DatagramSocket
+          import java.net.InetAddress
+          import java.util.concurrent.atomic.AtomicBoolean
+
+          class AudioBridgeActivity : Activity() {
+              private val running = AtomicBoolean(false)
+              private var worker: Thread? = null
+              private var projection: MediaProjection? = null
+              private lateinit var status: TextView
+              private lateinit var address: EditText
+              private val requestCode = 7412
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 40, 32, 24) }
+                  root.addView(TextView(this).apply { text = "PhoneLink Audio Bridge — REALME"; textSize = 21f })
+                  root.addView(TextView(this).apply { text = "Nhập IP điểm phát sóng của Vivo (thường là 192.168.43.1)." })
+                  address = EditText(this).apply { setSingleLine(true); setText("192.168.43.1"); hint = "IP Vivo" }
+                  root.addView(address)
+                  val start = Button(this).apply { text = "BẮT ĐẦU TRUYỀN NHẠC" }
+                  root.addView(start)
+                  val stop = Button(this).apply { text = "DỪNG TRUYỀN" }
+                  root.addView(stop)
+                  status = TextView(this).apply { text = "Kết nối Realme với điểm phát sóng Vivo trước." }
+                  root.addView(status)
+                  setContentView(root)
+                  start.setOnClickListener {
+                      val ip = address.text.toString().trim()
+                      try { InetAddress.getByName(ip) } catch (_: Exception) { status.text = "Địa chỉ IP không hợp lệ"; return@setOnClickListener }
+                      val mgr = getSystemService(MediaProjectionManager::class.java)
+                      @Suppress("DEPRECATION")
+                      startActivityForResult(mgr.createScreenCaptureIntent(), requestCode)
+                  }
+                  stop.setOnClickListener { stopStream() }
+              }
+
+              @Deprecated("Activity result API retained for broad Android compatibility")
+              override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
+                  super.onActivityResult(requestCode, resultCode, data)
+                  if (requestCode != this.requestCode) return
+                  if (resultCode != RESULT_OK || data == null) { status.text = "Bạn chưa cấp quyền chia sẻ âm thanh"; return }
+                  try {
+                      val mgr = getSystemService(MediaProjectionManager::class.java)
+                      projection = mgr.getMediaProjection(resultCode, data)
+                      startStream()
+                  } catch (e: Exception) { status.text = "Không thể bắt đầu: " + e.message }
+              }
+
+              private fun startStream() {
+                  if (!running.compareAndSet(false, true)) return
+                  val target = address.text.toString().trim()
+                  worker = Thread {
+                      var recorder: AudioRecord? = null
+                      var socket: DatagramSocket? = null
+                      try {
+                          val rate = 48000
+                          val format = AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                              .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_IN_MONO).build()
+                          val config = android.media.AudioPlaybackCaptureConfiguration.Builder(projection!!)
+                              .addMatchingUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                              .build()
+                          val min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                          recorder = AudioRecord.Builder().setAudioFormat(format).setBufferSizeInBytes(maxOf(min, 8192))
+                              .setAudioPlaybackCaptureConfig(config).build()
+                          socket = DatagramSocket()
+                          val buffer = ByteArray(1920)
+                          recorder.startRecording()
+                          runOnUiThread { status.text = "Đang truyền nhạc đến $target:39000" }
+                          while (running.get()) {
+                              val count = recorder.read(buffer, 0, buffer.size)
+                              if (count > 0) socket.send(DatagramPacket(buffer, count, InetAddress.getByName(target), 39000))
+                          }
+                      } catch (e: Exception) { runOnUiThread { status.text = "Lỗi truyền: " + e.message } }
+                      finally { try { recorder?.stop() } catch (_: Exception) {}; recorder?.release(); socket?.close(); running.set(false) }
+                  }.apply { name = "PhoneLink-Audio-Sender"; start() }
+              }
+
+              private fun stopStream() {
+                  running.set(false)
+                  try { projection?.stop() } catch (_: Exception) {}
+                  projection = null
+                  status.text = "Đã dừng truyền nhạc"
+              }
+              override fun onDestroy() { stopStream(); super.onDestroy() }
+          }
+          """)
+
+          # SIM phone (Vivo): receives PCM and plays it as media. During a cellular call, pause output
+          # so Android can give Bluetooth HFP to the call; resume automatically after call mode ends.
+          val sim = Path('source/android/app/src/main/java/app/tether/ui/AudioBridgeActivity.kt')
+          sim.parent.mkdir(parents=True, exist_ok=True)
+          sim.write_text("""package app.tether.ui
+
+          import android.app.Activity
+          import android.media.AudioAttributes
+          import android.media.AudioFormat
+          import android.media.AudioManager
+          import android.media.AudioTrack
+          import android.os.Bundle
+          import android.widget.Button
+          import android.widget.LinearLayout
+          import android.widget.TextView
+          import java.net.DatagramPacket
+          import java.net.DatagramSocket
+          import java.net.InetAddress
+          import java.util.concurrent.atomic.AtomicBoolean
+
+          class AudioBridgeActivity : Activity() {
+              private val running = AtomicBoolean(false)
+              private var worker: Thread? = null
+              private lateinit var status: TextView
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(32, 40, 32, 24) }
+                  root.addView(TextView(this).apply { text = "PhoneLink Audio Bridge — VIVO"; textSize = 21f })
+                  root.addView(TextView(this).apply { text = "Kết nối tai nghe Bluetooth với Vivo. Sau đó nhấn nút bên dưới." })
+                  val start = Button(this).apply { text = "BẬT NHẬN NHẠC" }
+                  root.addView(start)
+                  val stop = Button(this).apply { text = "DỪNG NHẬN" }
+                  root.addView(stop)
+                  status = TextView(this).apply { text = "Chờ Realme truyền âm thanh qua Wi-Fi." }
+                  root.addView(status)
+                  setContentView(root)
+                  start.setOnClickListener { startReceiver() }
+                  stop.setOnClickListener { stopReceiver() }
+              }
+
+              private fun startReceiver() {
+                  if (!running.compareAndSet(false, true)) return
+                  worker = Thread {
+                      var socket: DatagramSocket? = null
+                      var track: AudioTrack? = null
+                      try {
+                          val rate = 48000
+                          val format = AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                              .setSampleRate(rate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build()
+                          val min = AudioTrack.getMinBufferSize(rate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
+                          track = AudioTrack.Builder()
+                              .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
+                                  .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                              .setAudioFormat(format).setBufferSizeInBytes(maxOf(min, 8192))
+                              .setTransferMode(AudioTrack.MODE_STREAM).build()
+                          socket = DatagramSocket(39000, InetAddress.getByName("0.0.0.0"))
+                          val packet = ByteArray(2048)
+                          track.play()
+                          runOnUiThread { status.text = "Đang chờ dữ liệu ở cổng 39000. Giữ màn hình này mở." }
+                          val audio = getSystemService(AudioManager::class.java)
+                          while (running.get()) {
+                              val datagram = DatagramPacket(packet, packet.size)
+                              socket.receive(datagram)
+                              // Never mix bridged music into a cellular call; Android owns HFP during calls.
+                              if (audio.mode == AudioManager.MODE_NORMAL) track.write(datagram.data, 0, datagram.length)
+                          }
+                      } catch (e: Exception) { if (running.get()) runOnUiThread { status.text = "Lỗi nhận: " + e.message } }
+                      finally { try { track?.stop() } catch (_: Exception) {}; track?.release(); socket?.close(); running.set(false) }
+                  }.apply { name = "PhoneLink-Audio-Receiver"; start() }
+              }
+
+              private fun stopReceiver() {
+                  running.set(false)
+                  try { worker?.interrupt() } catch (_: Exception) {}
+                  status.text = "Đã dừng nhận nhạc"
+              }
+              override fun onDestroy() { stopReceiver(); super.onDestroy() }
+          }
+          """)
+
+          # Register a separate launcher entry in both existing APKs, leaving their original app screens untouched.
+          for manifest, activity in [
+              ('source/android/client/src/main/AndroidManifest.xml', '.ui.AudioBridgeActivity'),
+              ('source/android/app/src/main/AndroidManifest.xml', '.ui.AudioBridgeActivity')
+          ]:
+              p = Path(manifest)
+              s = p.read_text()
+              if 'android.permission.INTERNET' not in s:
+                  s = s.replace('<application', '    <uses-permission android:name="android.permission.INTERNET" />\\n\\n    <application', 1)
+              if 'android:name="' + activity + '"' not in s:
+                  entry = f'''\\n        <activity android:name="{activity}" android:exported="true" android:label="Audio Bridge">\\n            <intent-filter>\\n                <action android:name="android.intent.action.MAIN" />\\n                <category android:name="android.intent.category.LAUNCHER" />\\n            </intent-filter>\\n        </activity>\\n'''
+                  s = s.replace('</application>', entry + '    </application>', 1)
+              p.write_text(s)
+          PY
+
       - name: Apply Vietnamese translations
         run: |
           mkdir -p source/android/app/src/main/res/values-vi
