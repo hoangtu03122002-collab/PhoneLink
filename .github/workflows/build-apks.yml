@@ -26,6 +26,27 @@ jobs:
         with:
           path: phonelink
 
+      - name: Apply Bluetooth call audio route fix
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('source/android/client/src/main/java/app/tether/client/calls/CallAudio.kt')
+          s = p.read_text()
+          old = '    fun setUplink(open: Boolean) = gate.set(open)\n'
+          new = old + '''\n    /** Reopen microphone capture after Telecom changes the call route (notably Bluetooth HFP/SCO). */\n    fun audioRouteChanged() = synchronized(lock) {\n        if (!running) return@synchronized\n        log("call audio route changed: restarting microphone capture")\n        recorderEpoch++\n        if (recThread == null) startRecorderLocked(playRate, playout)\n    }\n'''
+          if old not in s:
+              raise SystemExit('CallAudio insertion point not found')
+          p.write_text(s.replace(old, new, 1))
+
+          p = Path('source/android/client/src/main/java/app/tether/client/calls/Telecom.kt')
+          s = p.read_text()
+          old = '''    fun audioStateChanged(s: CallAudioState) {\n        val wasMuted = audioState?.isMuted\n        audioState = s\n'''
+          new = '''    fun audioStateChanged(s: CallAudioState) {\n        val previous = audioState\n        val wasMuted = previous?.isMuted\n        audioState = s\n        if (previous != null && previous.route != s.route) {\n            app.journal.add("call audio route changed: " + previous.route + " -> " + s.route)\n            app.audio.audioRouteChanged()\n        }\n'''
+          if old not in s:
+              raise SystemExit('Telecom insertion point not found')
+          p.write_text(s.replace(old, new, 1))
+          PY
+
       - name: Apply Vietnamese translations
         run: |
           mkdir -p source/android/app/src/main/res/values-vi
