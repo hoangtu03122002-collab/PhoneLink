@@ -1,0 +1,47 @@
+name: Build PhoneLink APKs
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Tether source
+        uses: actions/checkout@v4
+        with:
+          repository: amirwmr/tether
+          ref: main
+          path: source
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build both Android apps
+        working-directory: source/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon :app:assembleRelease :client:assembleRelease
+
+      - name: Upload SIM phone APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneLink-SIM-APK
+          path: source/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload controller APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneLink-Controller-APK
+          path: source/android/client/build/outputs/apk/release/*.apk
+          if-no-files-found: error
