@@ -2,6 +2,7 @@ package app.tether.client.ui
 
 import android.app.*
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.media.*
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
