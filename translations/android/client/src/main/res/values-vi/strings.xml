@@ -357,4 +357,17 @@ Bluetooth: bật chia sẻ Internet qua Bluetooth trên điện thoại SIM. Tro
     <string name="recent_all">Tất cả</string>
     <string name="recent_empty">Không có cuộc gọi phù hợp</string>
 
+    <string name="pair_guide">1. Cài PhoneLink trên điện thoại Android có SIM và hoàn tất các bước thiết lập.
+2. Trên điện thoại đó, nhấn Ghép đôi điện thoại điều khiển để hiển thị mã QR trong 5 phút.
+3. Cho phép camera trên thiết bị này và quét mã QR (hoặc dán mã bên dưới).
+4. Khi được hỏi, cho phép thiết bị lân cận (Bluetooth), điện thoại, micrô và thông báo để sử dụng kết nối, cuộc gọi, âm thanh cuộc gọi và tin nhắn mới.</string>
+    <plurals name="keypad_more_contacts">
+        <item quantity="one">Còn %d liên hệ</item>
+        <item quantity="other">Còn %d liên hệ</item>
+    </plurals>
+    <plurals name="read_all_message">
+        <item quantity="one">%d tin nhắn chưa đọc sẽ được đánh dấu đã đọc trên thiết bị này, điện thoại Android và các thiết bị khác của bạn.</item>
+        <item quantity="other">%d tin nhắn chưa đọc sẽ được đánh dấu đã đọc trên thiết bị này, điện thoại Android và các thiết bị khác của bạn.</item>
+    </plurals>
+
 </resources>
