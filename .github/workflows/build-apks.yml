@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - 'translations/**'
+      - 'patches/**'
       - '.github/workflows/build-apks.yml'
 
 permissions:
