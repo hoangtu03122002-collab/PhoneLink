@@ -244,9 +244,9 @@ jobs:
               p = Path(manifest)
               s = p.read_text()
               if 'android.permission.INTERNET' not in s:
-                  s = s.replace('<application', '    <uses-permission android:name="android.permission.INTERNET" />\\n\\n    <application', 1)
+                  s = s.replace('<application', '    <uses-permission android:name="android.permission.INTERNET" />\n\n    <application', 1)
               if 'android:name="' + activity + '"' not in s:
-                  entry = f'''\\n        <activity android:name="{activity}" android:exported="true" android:label="Audio Bridge">\\n            <intent-filter>\\n                <action android:name="android.intent.action.MAIN" />\\n                <category android:name="android.intent.category.LAUNCHER" />\\n            </intent-filter>\\n        </activity>\\n'''
+                  entry = f'''\n        <activity android:name="{activity}" android:exported="true" android:label="Audio Bridge">\n            <intent-filter>\n                <action android:name="android.intent.action.MAIN" />\n                <category android:name="android.intent.category.LAUNCHER" />\n            </intent-filter>\n        </activity>\n'''
                   s = s.replace('</application>', entry + '    </application>', 1)
               p.write_text(s)
           PY
