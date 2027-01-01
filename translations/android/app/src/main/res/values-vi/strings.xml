@@ -95,12 +95,12 @@
     <string name="action_usb_debugging">Bật Gỡ lỗi USB</string>
     <string name="notif_no_call_audio_title">Chưa có âm thanh cuộc gọi: hãy bật Wi-Fi trong giây lát</string>
     <string name="notif_no_call_audio_text">Trợ lý âm thanh chưa chạy và cần Wi-Fi để khởi động. Bật Wi-Fi trong vài giây rồi thử lại.</string>
-    <string name="selftest_result">Kết quả kiểm tra: %1$s</string>
+    
     <string name="adb_notif_text">Mở Tùy chọn nhà phát triển › Gỡ lỗi không dây › Ghép đôi thiết bị bằng mã ghép đôi, sau đó nhập mã 6 chữ số tại đây.</string>
-    <string name="adb_paired">Đã ghép đôi Gỡ lỗi không dây. Đang khởi động trợ lý âm thanh…</string>
-    <string name="call_decline">Từ chối</string>
-    <string name="call_answer">Trả lời</string>
-    <string name="call_end">Kết thúc cuộc gọi</string>
+    
+    
+    
+    
     <string name="unpair_confirm_named">Quên thiết bị %1$s? Bạn sẽ cần ghép đôi lại.</string>
     <string name="audio_needs_android11">Âm thanh cuộc gọi cần Android 11 trở lên. Bạn vẫn có thể nhận, thực hiện và kết thúc cuộc gọi từ thiết bị điều khiển, nhưng âm thanh sẽ phát trên điện thoại này.</string>
     <string name="audio_android11_12">Trên Android 11 và 12, âm thanh cuộc gọi phụ thuộc vào khả năng ghi âm cuộc gọi của thiết bị. Hãy chạy kiểm tra trong khi gọi.</string>
