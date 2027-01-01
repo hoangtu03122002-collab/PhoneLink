@@ -2,6 +2,10 @@ name: Build PhoneLink APKs
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - 'translations/**'
+      - '.github/workflows/build-apks.yml'
 
 permissions:
   contents: read
