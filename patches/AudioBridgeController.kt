@@ -45,9 +45,13 @@ class AudioBridgeActivity : Activity() {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != this.requestCode || resultCode != RESULT_OK || data == null) return
         try {
-            val mgr = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-            projection = mgr.getMediaProjection(resultCode, data)
-            startSender()
+            val service = Intent(this, AudioBridgeSenderService::class.java).apply {
+                putExtra("resultCode", resultCode)
+                putExtra("data", data)
+                putExtra("host", ip.text.toString().trim())
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service) else startService(service)
+            status.text = "Đã yêu cầu chia sẻ âm thanh. Giữ ứng dụng mở."
         } catch (e: Exception) { status.text = "Không cấp được quyền: ${e.message}" }
     }
 
@@ -84,11 +88,8 @@ class AudioBridgeActivity : Activity() {
 
     private fun stopBridge() {
         active.set(false)
-        try { capture?.stop() } catch (_: Exception) {}
-        capture?.release(); capture = null
-        socket?.close(); socket = null
-        projection?.stop(); projection = null
-        status.text = "Đã dừng gửi nhạc"
+        stopService(Intent(this, AudioBridgeSenderService::class.java))
+        status.text = "Đã gửi lệnh dừng"
     }
 
     override fun onDestroy() { stopBridge(); super.onDestroy() }
