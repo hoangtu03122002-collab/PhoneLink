@@ -47,6 +47,26 @@ jobs:
           p.write_text(s.replace(old, new, 1))
           PY
 
+      - name: Add Wi-Fi Audio Bridge
+        run: |
+          mkdir -p source/android/app/src/main/java/app/tether/ui
+          mkdir -p source/android/client/src/main/java/app/tether/client/ui
+          cp phonelink/patches/AudioBridgeSim.kt source/android/app/src/main/java/app/tether/ui/AudioBridgeActivity.kt
+          cp phonelink/patches/AudioBridgeController.kt source/android/client/src/main/java/app/tether/client/ui/AudioBridgeActivity.kt
+          cp phonelink/patches/AudioBridgeSenderService.kt source/android/client/src/main/java/app/tether/client/ui/AudioBridgeSenderService.kt
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('source/android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          s = s.replace('        <activity\n            android:name=".ui.MainActivity"', '        <activity android:name=".ui.AudioBridgeActivity" android:exported="true" android:label="Audio Bridge" />\n\n        <activity\n            android:name=".ui.MainActivity"', 1)
+          p.write_text(s)
+          p = Path('source/android/client/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          s = s.replace('    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />', '    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />', 1)
+          s = s.replace('        <activity\n            android:name=".ui.MainActivity"', '        <activity android:name=".ui.AudioBridgeActivity" android:exported="true" android:label="Audio Bridge" />\n        <service android:name=".ui.AudioBridgeSenderService" android:exported="false" android:foregroundServiceType="mediaProjection" />\n\n        <activity\n            android:name=".ui.MainActivity"', 1)
+          p.write_text(s)
+          PY
+
       - name: Apply Vietnamese translations
         run: |
           mkdir -p source/android/app/src/main/res/values-vi
