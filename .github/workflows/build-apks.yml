@@ -33,7 +33,7 @@ jobs:
           p = Path('source/android/client/src/main/java/app/tether/client/calls/CallAudio.kt')
           s = p.read_text()
           old = '    fun setUplink(open: Boolean) = gate.set(open)\n'
-          new = old + '''\n    /** Reopen microphone capture after Telecom changes the call route (notably Bluetooth HFP/SCO). */\n    fun audioRouteChanged() = synchronized(lock) {\n        if (!running) return@synchronized\n        log("call audio route changed: restarting microphone capture")\n        recorderEpoch++\n        if (recThread == null) startRecorderLocked(playRate, playout)\n    }\n'''
+          new = old + '''\n    /** Recreate both playback and capture streams after Telecom changes the call route (notably Bluetooth HFP/SCO). */\n    fun audioRouteChanged() = synchronized(lock) {\n        if (!running) return@synchronized\n        log("call audio route changed: restarting playback and microphone")\n        stopLocked()\n        startLocked()\n    }\n'''
           if old not in s:
               raise SystemExit('CallAudio insertion point not found')
           p.write_text(s.replace(old, new, 1))
