@@ -17,6 +17,20 @@ jobs:
           ref: main
           path: source
 
+      - name: Check out PhoneLink translations
+        uses: actions/checkout@v4
+        with:
+          path: phonelink
+
+      - name: Apply Vietnamese translations
+        run: |
+          mkdir -p source/android/app/src/main/res/values-vi
+          mkdir -p source/android/client/src/main/res/values-vi
+          cp phonelink/translations/android/app/src/main/res/values-vi/strings.xml source/android/app/src/main/res/values-vi/strings.xml
+          cp phonelink/translations/android/client/src/main/res/values-vi/strings.xml source/android/client/src/main/res/values-vi/strings.xml
+          sed -i '/<locale android:name="tr" \/>/a\    <locale android:name="vi" />' source/android/app/src/main/res/xml/locales_config.xml
+          sed -i '/<locale android:name="tr" \/>/a\    <locale android:name="vi" />' source/android/client/src/main/res/xml/locales_config.xml
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
